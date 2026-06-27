@@ -18,8 +18,9 @@ class GEOData:
     """Everything downstream steps need from a fetched dataset."""
 
     accession: str
-    matrix: pd.DataFrame          # genes (rows) x samples (cols)
+    matrix: pd.DataFrame           # genes (rows) x samples (cols)
     sample_metadata: pd.DataFrame  # samples (rows) x characteristics (cols)
+    annotation: pd.DataFrame       # platform table: probe ID -> gene symbol, etc.
     summary: dict
 
 
@@ -38,6 +39,7 @@ def fetch_dataset(accession: str, data_dir: str, value_col: str = "VALUE") -> GE
     matrix.index.name = "gene"
 
     sample_metadata = _build_sample_metadata(gse)
+    annotation = _build_annotation(gse)
 
     summary = {
         "accession": accession,
@@ -45,8 +47,18 @@ def fetch_dataset(accession: str, data_dir: str, value_col: str = "VALUE") -> GE
         "n_genes": int(matrix.shape[0]),
         "n_samples": int(matrix.shape[1]),
         "platform": list(gse.gpls.keys()),
+        "has_gene_symbols": "Symbol" in annotation.columns,
     }
-    return GEOData(accession, matrix, sample_metadata, summary)
+    return GEOData(accession, matrix, sample_metadata, annotation, summary)
+
+
+def _build_annotation(gse) -> pd.DataFrame:
+    """Pull the platform (GPL) annotation table so we can later map probe IDs
+    to gene symbols. Returns the first platform's table, or an empty frame if
+    the series carries no platform record."""
+    if not gse.gpls:
+        return pd.DataFrame()
+    return next(iter(gse.gpls.values())).table
 
 
 def _build_sample_metadata(gse) -> pd.DataFrame:

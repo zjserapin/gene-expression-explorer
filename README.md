@@ -82,12 +82,31 @@ LLM_PROVIDER=anthropic   # personal/PoC
 If no key is configured (or you pass `--no-narrate`), the narrator falls back
 to a deterministic text summary, so the pipeline always runs.
 
-## Detailed walkthrough
+## Notebooks
 
-For a full methodology tour — the pipeline run end-to-end against GSE2553 with real outputs,
-plots, and interpretation — see **[`analysis.ipynb`](analysis.ipynb)**. It splits the 181 sarcoma
-samples into Ewing (19) vs other (162) and recovers a clear differential-expression signal
-(1,641 genes at FDR < 0.05), with a section on caveats and how the pieces connect.
+Two executed notebooks (they render with outputs directly on GitHub):
+
+- **[`analysis.ipynb`](analysis.ipynb)** — methodology walkthrough. The pipeline run end-to-end
+  against GSE2553 (Ewing vs other sarcoma), with normalization before/after, a volcano plot, a
+  top-gene heatmap, PCA, and how the pieces connect.
+- **[`conclusions.ipynb`](conclusions.ipynb)** — *beyond EDA.* Three questions with defensible
+  answers:
+  1. **Does expression predict Ewing?** Cross-validated logistic regression → out-of-fold
+     **ROC-AUC ≈ 1.0**.
+  2. **Is it real biology?** Top genes map to known **EWS-FLI1 targets** (NKX2-2, DKK2, CCND1,
+     CAV1, GPR64) — recovered with no prior knowledge.
+  3. **Does unsupervised clustering recover it?** A **100%-pure Ewing cluster** emerges once `k`
+     is large enough (k=5: 19/19), even though a naive `k=2` misses it.
+
+## Analysis modules
+
+Beyond the core pipeline, three modules turn description into conclusions:
+
+| Module | What it adds |
+|---|---|
+| `pipeline/annotate.py` | Map probe IDs → gene symbols (via GEO platform annotation); find known markers |
+| `pipeline/classify.py` | Leakage-safe cross-validated classifier — does expression *predict* a label? |
+| `pipeline/cluster.py` (`cluster_concordance`) | Adjusted Rand Index — does unsupervised structure match known labels? |
 
 ## Tests
 
@@ -109,14 +128,19 @@ gene-expression-explorer/
 ├── main.py              # CLI entry point (argparse)
 ├── config.py            # env vars, thresholds, provider swap
 ├── narrator.py          # LLM narration + fallback
+├── analysis.ipynb       # methodology walkthrough
+├── conclusions.ipynb    # predictive modeling + biological conclusions
 ├── pipeline/
-│   ├── fetch.py         # GEOparse download + matrix shaping
+│   ├── fetch.py         # GEOparse download + matrix shaping + platform annotation
 │   ├── preprocess.py    # impute / log2 / quantile-normalize (pure fns)
 │   ├── differential.py  # t-test + BH-FDR, group assignment
-│   ├── cluster.py       # PCA + KMeans
+│   ├── annotate.py      # probe ID -> gene symbol, marker lookup
+│   ├── classify.py      # cross-validated classifier (leakage-safe)
+│   ├── cluster.py       # PCA + KMeans + cluster concordance (ARI)
 │   └── visualize.py     # volcano / PCA / heatmap
 ├── src/llm_client.py    # Anthropic | Bedrock client
 └── tests/
-    ├── test_preprocess.py     # unit tests
+    ├── test_preprocess.py     # unit tests (preprocessing)
+    ├── test_modeling.py       # unit tests (annotate / classify / concordance)
     └── test_full_pipeline.py  # integration test (GSE2553)
 ```

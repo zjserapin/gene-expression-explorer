@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
+from sklearn.metrics import adjusted_rand_score
 from sklearn.preprocessing import StandardScaler
 
 from pipeline.preprocess import filter_low_variance
@@ -64,3 +65,22 @@ def cluster_samples(
         "explained_variance_total": float(sum(explained)),
     }
     return ClusterResult(coords, explained, summary)
+
+
+def cluster_concordance(cluster_labels, true_labels) -> dict:
+    """How well does an unsupervised clustering line up with known labels?
+
+    Adjusted Rand Index (ARI) measures agreement between two labelings,
+    corrected for chance: 1.0 is perfect, ~0.0 is no better than random. A high
+    ARI means the clusters we found *without* labels recover a real grouping —
+    strong evidence the structure is biological, not an artifact.
+    """
+    ari = float(adjusted_rand_score(true_labels, cluster_labels))
+    contingency = pd.crosstab(
+        pd.Series(list(true_labels), name="true_label"),
+        pd.Series(list(cluster_labels), name="cluster"),
+    )
+    return {
+        "adjusted_rand_index": round(ari, 4),
+        "contingency": contingency,
+    }
