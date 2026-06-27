@@ -1,0 +1,21 @@
+# Core data + science stack
+GEOparse>=2.0
+pandas>=2.2
+numpy>=1.26
+scipy>=1.13
+statsmodels>=0.14
+scikit-learn>=1.5
+
+# Visualization
+matplotlib>=3.9
+seaborn>=0.13
+
+# LLM narration
+anthropic>=0.40
+python-dotenv>=1.0
+
+# Bedrock swap (Ally production only — optional for local PoC)
+# boto3>=1.34
+
+# Dev / test
+pytest>=8.0

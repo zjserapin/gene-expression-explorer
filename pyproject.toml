@@ -1,0 +1,23 @@
+[project]
+name = "gene-expression-explorer"
+version = "0.1.0"
+description = "CLI tool that runs a GEO gene-expression pipeline and narrates each step with Claude."
+requires-python = ">=3.13"
+dependencies = [
+    "GEOparse>=2.0",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "anthropic>=0.40",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
